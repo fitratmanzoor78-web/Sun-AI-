@@ -1,0 +1,658 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'fitratmanzoor21@gmail.com'
+      );
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['video', 'story', 'drama', 'voice', 'teach', 'design', 'tech', 'products'];
+    }
+
+    // Entity Validation Blueprints
+    function isValidPublicProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'country', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'country', 'bio', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 60
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 500))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'deviceFingerprint', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 32))
+        && (!('deviceFingerprint' in data) || (data.deviceFingerprint is string && data.deviceFingerprint.size() <= 128))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideo(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'videoUrl', 'duration', 'creatorUid', 'creatorName', 'country', 'price', 'views', 'likes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'description', 'category', 'videoUrl', 'thumbnailUrl', 'duration', 'creatorUid', 'creatorName', 'country', 'price', 'views', 'likes', 'linkedGigId', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1500))
+        && data.category is string && isValidCategory(data.category)
+        && data.videoUrl is string && data.videoUrl.size() >= 1 && data.videoUrl.size() <= 500
+        && (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 500))
+        && data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 16
+        && isValidId(data.creatorUid)
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 40
+        && data.price is number && data.price >= 100 && data.price <= 10000000
+        && data.views is number && data.views >= 0
+        && data.likes is number && data.likes >= 0
+        && (!('linkedGigId' in data) || (data.linkedGigId is string && data.linkedGigId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideoLike(data) {
+      return data.keys().hasAll(['id', 'videoId', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'videoId', 'userId', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.videoId)
+        && isValidId(data.userId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGig(data) {
+      return data.keys().hasAll(['id', 'title', 'cat', 'description', 'language', 'sellerUid', 'seller', 'country', 'rating', 'reviews', 'startingPrice', 'packages', 'boostedUntil', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'cat', 'description', 'imageUrl', 'videoUrl', 'language', 'sellerUid', 'seller', 'country', 'rating', 'reviews', 'startingPrice', 'packages', 'boostedUntil', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 10 && data.title.size() <= 120
+        && data.cat is string && isValidCategory(data.cat)
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 2500
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500))
+        && data.language is string && data.language.size() >= 1 && data.language.size() <= 40
+        && isValidId(data.sellerUid)
+        && data.seller is string && data.seller.size() >= 1 && data.seller.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 40
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.reviews is number && data.reviews >= 0
+        && data.startingPrice is number && data.startingPrice >= 50 && data.startingPrice <= 10000000
+        && data.packages is list && data.packages.size() == 3
+        && data.packages[0] is map && data.packages[1] is map && data.packages[2] is map
+        && data.packages[0].price is number && data.packages[0].price >= 50
+        && data.boostedUntil is number && data.boostedUntil >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'title', 'price', 'stock', 'sellerUid', 'seller', 'country', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'price', 'stock', 'description', 'imageUrl', 'sellerUid', 'seller', 'country', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.price is number && data.price >= 500 && data.price <= 100000000
+        && data.stock is number && data.stock >= 0 && data.stock <= 100000
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1500))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && isValidId(data.sellerUid)
+        && data.seller is string && data.seller.size() >= 1 && data.seller.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['id', 'kind', 'itemId', 'title', 'buyerUid', 'buyerName', 'sellerUid', 'seller', 'detail', 'method', 'total', 'fee', 'sellerGets', 'status', 'deliveryFile', 'rating', 'assigned', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'kind', 'itemId', 'title', 'buyerUid', 'buyerName', 'sellerUid', 'seller', 'detail', 'method', 'total', 'fee', 'sellerGets', 'status', 'deliveryFile', 'rating', 'assigned', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.kind in ['gig', 'product', 'video']
+        && data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidId(data.buyerUid)
+        && data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 80
+        && isValidId(data.sellerUid)
+        && data.seller is string && data.seller.size() >= 1 && data.seller.size() <= 80
+        && data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 300
+        && data.method in ['Easypaisa', 'JazzCash', 'Payoneer', 'Wise', 'PayPal', 'Private Wire']
+        && data.total is number && data.total > 0 && data.total <= 100000000
+        && data.fee is number && data.fee >= 0
+        && data.sellerGets is number && data.sellerGets >= 0
+        && data.status in ['In progress', 'Delivered', 'Revision requested', 'Completed']
+        && data.deliveryFile is string && data.deliveryFile.size() <= 240
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.assigned is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBoost(data) {
+      return data.keys().hasAll(['id', 'gigId', 'sellerUid', 'seller', 'title', 'amount', 'createdAt'])
+        && data.keys().hasOnly(['id', 'gigId', 'sellerUid', 'seller', 'title', 'amount', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.gigId)
+        && isValidId(data.sellerUid)
+        && data.seller is string && data.seller.size() >= 1 && data.seller.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.amount is number && data.amount > 0 && data.amount <= 100000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWithdrawal(data) {
+      return data.keys().hasAll(['id', 'sellerUid', 'sellerName', 'amount', 'method', 'accountHandle', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'sellerUid', 'sellerName', 'amount', 'method', 'accountHandle', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.sellerUid)
+        && data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 80
+        && data.amount is number && data.amount > 0 && data.amount <= 100000000
+        && data.method in ['JazzCash', 'Easypaisa', 'Payoneer', 'Bank Transfer', 'Wise']
+        && data.accountHandle is string && data.accountHandle.size() >= 3 && data.accountHandle.size() <= 120
+        && data.status in ['Processing', 'Completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJobBatch(data) {
+      return data.keys().hasAll(['id', 'syncDate', 'syncedByUid', 'sourceSummary', 'totalFetched', 'jobs', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'syncDate', 'syncedByUid', 'sourceSummary', 'totalFetched', 'jobs', 'updatedAt'])
+        && isValidId(data.id)
+        && data.syncDate is string && data.syncDate.size() >= 8 && data.syncDate.size() <= 20
+        && isValidId(data.syncedByUid)
+        && data.sourceSummary is string && data.sourceSummary.size() >= 1 && data.sourceSummary.size() <= 200
+        && data.totalFetched is number && data.totalFetched >= 0
+        && data.jobs is list && data.jobs.size() <= 250
+        && (data.jobs.size() == 0 || data.jobs[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPostedJob(data) {
+      return data.keys().hasAll(['id', 'title', 'company', 'country', 'type', 'salaryMonthlyNum', 'salary', 'salaryMonthlyUSD', 'easyApply', 'category', 'description', 'applyLinkOrContact', 'postedByUid', 'postedByName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'company', 'country', 'type', 'salaryMonthlyNum', 'salary', 'salaryMonthlyUSD', 'easyApply', 'category', 'description', 'applyLinkOrContact', 'postedByUid', 'postedByName', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 60
+        && data.type in ['full_time', 'part_time', 'contract', 'freelance']
+        && data.salaryMonthlyNum is number && data.salaryMonthlyNum >= 3000 && data.salaryMonthlyNum <= 10000000000
+        && data.salary is string && data.salary.size() >= 3 && data.salary.size() <= 80
+        && data.salaryMonthlyUSD is string && data.salaryMonthlyUSD.size() >= 3 && data.salaryMonthlyUSD.size() <= 80
+        && data.easyApply is bool
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1500
+        && data.applyLinkOrContact is string && data.applyLinkOrContact.size() >= 3 && data.applyLinkOrContact.size() <= 300
+        && isValidId(data.postedByUid)
+        && data.postedByName is string && data.postedByName.size() >= 1 && data.postedByName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSunaiShopOrder(data) {
+      return data.keys().hasAll(['id', 'kind', 'title', 'buyerUid', 'buyerName', 'buyerContact', 'buyerCity', 'buyerCountry', 'baseAmount', 'price', 'currency', 'profit15Amount', 'paymentMethod', 'transactionId', 'paymentVerified', 'status', 'trackingStatus', 'courierName', 'trackingNumber', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'kind', 'title', 'buyerUid', 'buyerName', 'buyerContact', 'buyerCity', 'buyerCountry', 'baseAmount', 'price', 'currency', 'profit15Amount', 'paymentMethod', 'transactionId', 'paymentVerified', 'status', 'trackingStatus', 'courierName', 'trackingNumber', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.kind in ['shop_product', 'business_file', 'resume', 'interview', 'course', 'vip']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && isValidId(data.buyerUid)
+        && data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 80
+        && data.buyerContact is string && data.buyerContact.size() >= 1 && data.buyerContact.size() <= 60
+        && data.buyerCity is string && data.buyerCity.size() >= 1 && data.buyerCity.size() <= 80
+        && data.buyerCountry is string && data.buyerCountry.size() >= 1 && data.buyerCountry.size() <= 60
+        && data.baseAmount is number && data.baseAmount >= 0 && data.baseAmount <= 100000000
+        && data.price is number && data.price > 0 && data.price <= 100000000
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10
+        && data.profit15Amount is number && data.profit15Amount >= 0 && data.profit15Amount <= 100000000
+        && data.paymentMethod in ['Cash on Delivery', 'JazzCash', 'Easypaisa', 'Bank Transfer', 'Paid Reference']
+        && data.transactionId is string && data.transactionId.size() >= 1 && data.transactionId.size() <= 80
+        && data.paymentVerified is bool
+        && data.status in ['Paid', 'Pending Proof', 'In progress', 'Completed']
+        && data.trackingStatus in ['Order Confirmed', 'Packed', 'Shipped', 'Delivered']
+        && data.courierName is string && data.courierName.size() <= 40
+        && data.trackingNumber is string && data.trackingNumber.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSunaiProfitEntry(data) {
+      return data.keys().hasAll(['id', 'sourceType', 'referenceId', 'title', 'customerName', 'paymentMethod', 'currency', 'baseAmountPKR', 'grossAmountPKR', 'profit15PKR', 'date', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'sourceType', 'referenceId', 'title', 'customerName', 'paymentMethod', 'currency', 'baseAmountPKR', 'grossAmountPKR', 'profit15PKR', 'date', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.sourceType in ['order', 'job_application']
+        && data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+        && data.paymentMethod is string && data.paymentMethod.size() >= 1 && data.paymentMethod.size() <= 60
+        && data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10
+        && data.baseAmountPKR is number && data.baseAmountPKR >= 0 && data.baseAmountPKR <= 100000000
+        && data.grossAmountPKR is number && data.grossAmountPKR >= 0 && data.grossAmountPKR <= 100000000
+        && data.profit15PKR is number && data.profit15PKR >= 0 && data.profit15PKR <= 100000000
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSunaiPaymentConfig(data) {
+      return data.keys().hasAll(['id', 'jazzCashNumber', 'jazzCashAccountName', 'easypaisaNumber', 'easypaisaAccountName', 'whatsappNumber', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'jazzCashNumber', 'jazzCashAccountName', 'easypaisaNumber', 'easypaisaAccountName', 'whatsappNumber', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == 'paymentInfo'
+        && data.jazzCashNumber is string && data.jazzCashNumber.size() <= 40
+        && data.jazzCashAccountName is string && data.jazzCashAccountName.size() <= 60
+        && data.easypaisaNumber is string && data.easypaisaNumber.size() <= 40
+        && data.easypaisaAccountName is string && data.easypaisaAccountName.size() <= 60
+      && data.whatsappNumber is string && data.whatsappNumber.size() <= 40
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSunaiProfitWallet(data) {
+      return data.keys().hasAll(['id', 'totalOrdersCount', 'totalGrossPKR', 'total15ProfitPKR', 'todayDate', 'todayOrdersCount', 'todayGrossPKR', 'today15ProfitPKR', 'lastOrderId', 'lastOrderTitle', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'totalOrdersCount', 'totalGrossPKR', 'total15ProfitPKR', 'todayDate', 'todayOrdersCount', 'todayGrossPKR', 'today15ProfitPKR', 'lastOrderId', 'lastOrderTitle', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == 'summary'
+        && data.totalOrdersCount is number && data.totalOrdersCount >= 0
+        && data.totalGrossPKR is number && data.totalGrossPKR >= 0 && data.totalGrossPKR <= 1000000000
+        && data.total15ProfitPKR is number && data.total15ProfitPKR >= 0 && data.total15ProfitPKR <= 1000000000
+        && data.todayDate is string && data.todayDate.size() >= 8 && data.todayDate.size() <= 20
+        && data.todayOrdersCount is number && data.todayOrdersCount >= 0
+        && data.todayGrossPKR is number && data.todayGrossPKR >= 0 && data.todayGrossPKR <= 1000000000
+        && data.today15ProfitPKR is number && data.today15ProfitPKR >= 0 && data.today15ProfitPKR <= 1000000000
+        && data.lastOrderId is string && data.lastOrderId.size() <= 128
+        && data.lastOrderTitle is string && data.lastOrderTitle.size() <= 160
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSunaiDailyReport(data) {
+      return data.keys().hasAll(['id', 'date', 'visitorsToday', 'todayOrdersCount', 'todayJobsAppliedCount', 'todayGrossPKR', 'today15ProfitPKR', 'allTime15ProfitPKR', 'summaryText', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'date', 'visitorsToday', 'todayOrdersCount', 'todayJobsAppliedCount', 'todayGrossPKR', 'today15ProfitPKR', 'allTime15ProfitPKR', 'summaryText', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id.size() >= 8 && data.id.size() <= 20
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.visitorsToday is number && data.visitorsToday >= 0
+        && data.todayOrdersCount is number && data.todayOrdersCount >= 0
+        && data.todayJobsAppliedCount is number && data.todayJobsAppliedCount >= 0
+        && data.todayGrossPKR is number && data.todayGrossPKR >= 0 && data.todayGrossPKR <= 1000000000
+        && data.today15ProfitPKR is number && data.today15ProfitPKR >= 0 && data.today15ProfitPKR <= 1000000000
+        && data.allTime15ProfitPKR is number && data.allTime15ProfitPKR >= 0 && data.allTime15ProfitPKR <= 1000000000
+        && data.summaryText is string && data.summaryText.size() >= 1 && data.summaryText.size() <= 2500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users Split Collection (PII Isolation)
+    match /users/{userId}/public/profile {
+      allow get: if isValidId(userId);
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPublicProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPublicProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'country', 'bio', 'updatedAt']);
+    }
+
+    match /users/{userId}/private/info {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPrivateInfo(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidPrivateInfo(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'deviceFingerprint', 'updatedAt']);
+    }
+
+    // Videos Collection (Public Marketplace Catalog)
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(videoId)
+        && isValidVideo(incoming())
+        && incoming().id == videoId
+        && incoming().creatorUid == request.auth.uid
+        && incoming().views == 0
+        && incoming().likes == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(videoId)
+        && isValidVideo(incoming())
+        && incoming().id == existing().id
+        && incoming().creatorUid == existing().creatorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().creatorUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'price', 'linkedGigId', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['views', 'likes', 'updatedAt'])
+            && incoming().views >= existing().views
+            && incoming().views <= existing().views + 1
+            && incoming().likes >= existing().likes - 1
+            && incoming().likes <= existing().likes + 1)
+        );
+      allow delete: if isValidId(videoId) && ((isVerifiedUser() && existing().creatorUid == request.auth.uid) || isAdmin());
+    }
+
+    // Video Likes Interaction Collection
+    match /videoLikes/{likeId} {
+      allow get: if isVerifiedUser() && isValidId(likeId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(likeId)
+        && isValidVideoLike(incoming())
+        && incoming().id == likeId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/videos/$(incoming().videoId));
+      allow delete: if isVerifiedUser() && isValidId(likeId) && existing().userId == request.auth.uid;
+    }
+
+    // Gigs Collection (Public Marketplace Catalog)
+    match /gigs/{gigId} {
+      allow get: if isValidId(gigId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(gigId)
+        && isValidGig(incoming())
+        && incoming().id == gigId
+        && incoming().sellerUid == request.auth.uid
+        && incoming().rating == 0
+        && incoming().reviews == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(gigId)
+        && isValidGig(incoming())
+        && incoming().id == existing().id
+        && incoming().sellerUid == existing().sellerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().sellerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'cat', 'description', 'imageUrl', 'videoUrl', 'language', 'startingPrice', 'packages', 'boostedUntil', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'reviews', 'updatedAt']))
+        );
+      allow delete: if isValidId(gigId) && ((isVerifiedUser() && existing().sellerUid == request.auth.uid) || isAdmin());
+    }
+
+    // Products Collection (Public Luxury Boutique Catalog)
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().sellerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == existing().id
+        && incoming().sellerUid == existing().sellerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().sellerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'price', 'stock', 'description', 'imageUrl', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt']) && incoming().stock <= existing().stock)
+        );
+      allow delete: if isValidId(productId) && ((isVerifiedUser() && existing().sellerUid == request.auth.uid) || isAdmin());
+    }
+
+    // Orders Collection (Buyer, Seller & Admin Isolation + Terminal State Lock)
+    match /orders/{orderId} {
+      allow get: if isVerifiedUser() && isValidId(orderId) && (existing().buyerUid == request.auth.uid || existing().sellerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.buyerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().id == orderId
+        && incoming().buyerUid == request.auth.uid
+        && incoming().status == 'In progress'
+        && incoming().deliveryFile == ''
+        && incoming().rating == 0
+        && incoming().assigned == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().buyerUid == existing().buyerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().status != 'Completed' && existing().sellerUid == request.auth.uid && incoming().sellerUid == existing().sellerUid && incoming().diff(existing()).affectedKeys().hasOnly(['deliveryFile', 'status', 'updatedAt']) && incoming().status in ['Delivered', 'In progress']) ||
+          (existing().status != 'Completed' && existing().buyerUid == request.auth.uid && incoming().sellerUid == existing().sellerUid && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) && incoming().status in ['Revision requested', 'Completed']) ||
+          (existing().status == 'Completed' && existing().rating == 0 && existing().buyerUid == request.auth.uid && incoming().sellerUid == existing().sellerUid && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'updatedAt']) && incoming().rating >= 1 && incoming().rating <= 5)
+        );
+    }
+
+    // SUN AI Shop & Service Orders (Buyer & Owner/Admin Isolation + Courier/Payment Verification)
+    match /sunaiOrders/{orderId} {
+      allow get: if isVerifiedUser() && isValidId(orderId) && (existing().buyerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.buyerUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidSunaiShopOrder(incoming())
+        && incoming().id == orderId
+        && incoming().buyerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (incoming().status in ['Paid', 'Pending Proof']
+            && incoming().trackingStatus == 'Order Confirmed'
+            && incoming().paymentVerified == false
+            && incoming().courierName == ''
+            && incoming().trackingNumber == '')
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidSunaiShopOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().buyerUid == existing().buyerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'trackingStatus', 'courierName', 'trackingNumber', 'paymentVerified', 'updatedAt']);
+    }
+
+    // SUN AI Private Owner 15% Profit Vault
+    match /sunaiProfitVault/{entryId} {
+      allow get: if isAdmin() && isValidId(entryId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(entryId)
+        && isValidSunaiProfitEntry(incoming())
+        && incoming().id == entryId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(entryId)
+        && isValidSunaiProfitEntry(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'customerName', 'paymentMethod', 'baseAmountPKR', 'grossAmountPKR', 'profit15PKR', 'updatedAt']);
+    }
+
+    // SUN AI Public Business Payment Receiving Numbers (Owner Admin Write, Checkout Read)
+    match /sunaiPublicConfig/{configId} {
+      allow get: if isValidId(configId) && configId == 'paymentInfo';
+      allow create: if isAdmin()
+        && isValidId(configId)
+        && configId == 'paymentInfo'
+        && isValidSunaiPaymentConfig(incoming())
+        && incoming().id == configId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(configId)
+        && configId == 'paymentInfo'
+        && isValidSunaiPaymentConfig(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['jazzCashNumber', 'jazzCashAccountName', 'easypaisaNumber', 'easypaisaAccountName', 'whatsappNumber', 'updatedAt']);
+    }
+
+    // SUN AI Private Owner 15% Profit Wallet Summary (Admin Read/Write Only)
+    match /sunaiProfitWallet/{walletId} {
+      allow get: if isAdmin() && isValidId(walletId) && walletId == 'summary';
+      allow create: if isAdmin()
+        && isValidId(walletId)
+        && walletId == 'summary'
+        && isValidSunaiProfitWallet(incoming())
+        && incoming().id == walletId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(walletId)
+        && walletId == 'summary'
+        && isValidSunaiProfitWallet(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['totalOrdersCount', 'totalGrossPKR', 'total15ProfitPKR', 'todayDate', 'todayOrdersCount', 'todayGrossPKR', 'today15ProfitPKR', 'lastOrderId', 'lastOrderTitle', 'updatedAt']);
+    }
+
+    // SUN AI Private Owner Daily Report Snapshots (Admin Read/Write Only)
+    match /sunaiDailyReports/{reportDate} {
+      allow get: if isAdmin() && isValidId(reportDate);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(reportDate)
+        && isValidSunaiDailyReport(incoming())
+        && incoming().id == reportDate
+        && incoming().date == reportDate
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(reportDate)
+        && isValidSunaiDailyReport(incoming())
+        && incoming().id == existing().id
+        && incoming().date == existing().date
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['visitorsToday', 'todayOrdersCount', 'todayJobsAppliedCount', 'todayGrossPKR', 'today15ProfitPKR', 'allTime15ProfitPKR', 'summaryText', 'updatedAt']);
+    }
+
+    // Boosts Collection
+    match /boosts/{boostId} {
+      allow get: if isVerifiedUser() && isValidId(boostId) && (existing().sellerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.sellerUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(boostId)
+        && isValidBoost(incoming())
+        && incoming().id == boostId
+        && incoming().sellerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/gigs/$(incoming().gigId));
+    }
+
+    // Withdrawals Collection
+    match /withdrawals/{withdrawalId} {
+      allow get: if isVerifiedUser() && isValidId(withdrawalId) && (existing().sellerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.sellerUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(withdrawalId)
+        && isValidWithdrawal(incoming())
+        && incoming().id == withdrawalId
+        && incoming().sellerUid == request.auth.uid
+        && incoming().status == 'Processing'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(withdrawalId)
+        && isValidWithdrawal(incoming())
+        && existing().status != 'Completed'
+        && incoming().id == existing().id
+        && incoming().sellerUid == existing().sellerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    // Daily Auto-Synced Real Remote Jobs Batches
+    match /jobBatches/{batchId} {
+      allow get: if isValidId(batchId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(batchId)
+        && isValidJobBatch(incoming())
+        && incoming().id == batchId
+        && incoming().syncedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(batchId)
+        && isValidJobBatch(incoming())
+        && incoming().id == existing().id
+        && incoming().syncedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['syncDate', 'syncedByUid', 'sourceSummary', 'totalFetched', 'jobs', 'updatedAt']);
+    }
+
+    // Community Posted Worldwide Remote Jobs ($3,000+ USD/month)
+    match /postedJobs/{jobId} {
+      allow get: if isValidId(jobId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidPostedJob(incoming())
+        && incoming().id == jobId
+        && incoming().postedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(jobId)
+        && isValidPostedJob(incoming())
+        && incoming().id == existing().id
+        && incoming().postedByUid == existing().postedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().postedByUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'company', 'country', 'type', 'salaryMonthlyNum', 'salary', 'salaryMonthlyUSD', 'easyApply', 'category', 'description', 'applyLinkOrContact', 'updatedAt']))
+        );
+      allow delete: if isValidId(jobId) && ((isVerifiedUser() && existing().postedByUid == request.auth.uid) || isAdmin());
+    }
+  }
+}

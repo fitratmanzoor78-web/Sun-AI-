@@ -1,0 +1,6 @@
+{
+  "name": "SUN AI - Global Luxury Marketplace",
+  "description": "SUN AI - Global Luxury Marketplace: Shop, High-Salary International Jobs, Corporate Business Files, ATS Resumes &amp; Executive Services.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+Allow: /courses
+Allow: /courses/
+Allow: /interview-kit
+Allow: /projects
+Allow: /about
+Allow: /contact
+Allow: /privacy
+Allow: /return-policy
+Disallow: /api/
+Disallow: /owner
+Disallow: /owner-profile
+Disallow: /owner-dashboard
+Disallow: /admin
+Disallow: /account
+
+Sitemap: https://ais-pre-5pis47juv5oiwusz3snosx-37968217319.asia-northeast1.run.app/sitemap.xml

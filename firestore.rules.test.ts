@@ -1,0 +1,136 @@
+/**
+ * Security Rule Verification Suite — SUN AI Marketplace
+ * Validates the "Dirty Dozen" adversarial payloads against firestore.rules constraints.
+ */
+export const dirtyDozenPayloads = [
+  {
+    name: 'Shadow Field Injection on Video Create',
+    collection: 'videos',
+    payload: {
+      id: 'vid_shadow_1',
+      title: 'Luxury Reel',
+      category: 'video',
+      videoUrl: '/videos/cinema_grading_reel.mp4',
+      duration: '0:06',
+      creatorUid: 'attacker_uid',
+      creatorName: 'Attacker',
+      country: 'PK',
+      price: 500,
+      views: 0,
+      likes: 0,
+      isFeatured: true,
+    },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Creator UID Spoofing on Video Create',
+    collection: 'videos',
+    payload: {
+      id: 'vid_spoof_1',
+      title: 'Spoofed Reel',
+      category: 'video',
+      videoUrl: '/videos/cinema_grading_reel.mp4',
+      duration: '0:06',
+      creatorUid: 'victim_uid',
+      creatorName: 'Victim',
+      country: 'PK',
+      price: 500,
+      views: 0,
+      likes: 0,
+    },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Timestamp Forgery on Gig Create',
+    collection: 'gigs',
+    payload: {
+      id: 'gig_ts_1',
+      createdAt: '2020-01-01T00:00:00.000Z',
+    },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Blanket PII Read on Private User Info',
+    collection: 'users/victim_uid/private/info',
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Unverified Email Spoof for Admin Access',
+    auth: { email: 'fitratmanzoor21@gmail.com', email_verified: false },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Order Status Shortcutting on Create',
+    collection: 'orders',
+    payload: { status: 'Completed' },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Post-Completion Order Mutation',
+    collection: 'orders',
+    existingStatus: 'Completed',
+    payload: { status: 'In progress' },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'ID Resource Exhaustion (>128 chars)',
+    docId: 'a'.repeat(500),
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Value Poisoning on Video Views',
+    collection: 'videos',
+    payload: { views: '9999999' },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Unauthorized Order List Scraping',
+    collection: 'orders',
+    query: 'unfiltered',
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Self-Assigned Admin Escalation',
+    collection: 'admins',
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Orphaned VideoLike Creation',
+    collection: 'videoLikes',
+    payload: { videoId: 'non_existent_video' },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'SunaiShopOrder Payment Spoofing on Create',
+    collection: 'sunaiOrders',
+    payload: { paymentVerified: true, trackingStatus: 'Delivered', courierName: 'FakeCourier' },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Unauthorized SunaiProfitVault Access',
+    collection: 'sunaiProfitVault',
+    query: 'non-admin',
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Unauthorized SunaiPaymentConfig Write',
+    collection: 'sunaiPublicConfig',
+    docId: 'paymentInfo',
+    payload: { id: 'paymentInfo', jazzCashNumber: '03000000000' },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Unauthorized SunaiProfitWallet Read/Write',
+    collection: 'sunaiProfitWallet',
+    docId: 'summary',
+    payload: { id: 'summary', total15ProfitPKR: 9999999 },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+  {
+    name: 'Unauthorized SunaiDailyReports Read/Write',
+    collection: 'sunaiDailyReports',
+    docId: '2026-12-10',
+    payload: { id: '2026-12-10', today15ProfitPKR: 500000 },
+    expectedOutcome: 'PERMISSION_DENIED',
+  },
+];

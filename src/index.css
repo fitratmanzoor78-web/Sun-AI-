@@ -1,0 +1,63 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --surface-white: #FFFFFF;
+    --surface-soft: #FDF2F8;
+    --surface-card: #FAFAFA;
+    --ink-black: #09090B;
+    --ink-charcoal: #18181B;
+    --ink-muted: #52525B;
+    --pink-primary: #EC4899;
+    --pink-deep: #DB2777;
+    --pink-soft: #FCE7F3;
+  }
+
+  body {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    background-color: #FFFFFF;
+    color: #09090B;
+  }
+
+  h1, h2, .font-editorial {
+    font-family: "Playfair Display", Georgia, serif;
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.pink-gradient-text {
+  background: linear-gradient(120deg, #EC4899 0%, #DB2777 50%, #09090B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.pink-dark-gradient-text {
+  background: linear-gradient(120deg, #F9A8D4 0%, #EC4899 55%, #FFFFFF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

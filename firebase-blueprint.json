@@ -1,0 +1,377 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public creator and seller profile visible across the marketplace",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "bio": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "country", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Private PII isolated from public reads",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 32 },
+        "deviceFingerprint": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "VideoItem": {
+      "title": "VideoItem",
+      "description": "Video showcase listing in the SUN AI Video Sharing Marketplace",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "category": { "type": "string", "enum": ["video", "story", "drama", "voice", "teach", "design", "tech", "products"] },
+        "videoUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "thumbnailUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "duration": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "creatorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "price": { "type": "number" },
+        "views": { "type": "number" },
+        "likes": { "type": "number" },
+        "linkedGigId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "category", "videoUrl", "duration", "creatorUid", "creatorName", "country", "price", "views", "likes", "createdAt", "updatedAt"]
+    },
+    "VideoLike": {
+      "title": "VideoLike",
+      "description": "Authenticated user like on a marketplace video",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "videoId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "videoId", "userId", "createdAt"]
+    },
+    "GigItem": {
+      "title": "GigItem",
+      "description": "Luxury freelance service gig with 3-tier pricing packages",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 10, "maxLength": 120 },
+        "cat": { "type": "string", "enum": ["story", "drama", "voice", "teach", "video", "design", "tech", "products"] },
+        "description": { "type": "string", "minLength": 1, "maxLength": 2500 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "videoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "language": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "sellerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seller": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "rating": { "type": "number" },
+        "reviews": { "type": "number" },
+        "startingPrice": { "type": "number" },
+        "packages": { "type": "array" },
+        "boostedUntil": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "cat", "description", "language", "sellerUid", "seller", "country", "rating", "reviews", "startingPrice", "packages", "boostedUntil", "createdAt", "updatedAt"]
+    },
+    "ProductItem": {
+      "title": "ProductItem",
+      "description": "High-ticket luxury physical product listing",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "price": { "type": "number" },
+        "stock": { "type": "number" },
+        "description": { "type": "string", "minLength": 0, "maxLength": 1500 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "sellerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seller": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "price", "stock", "sellerUid", "seller", "country", "createdAt", "updatedAt"]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Marketplace escrow order for gigs, videos, or luxury products",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["gig", "product", "video"] },
+        "itemId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "buyerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sellerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seller": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "method": { "type": "string", "enum": ["Easypaisa", "JazzCash", "Payoneer", "Wise", "PayPal", "Private Wire"] },
+        "total": { "type": "number" },
+        "fee": { "type": "number" },
+        "sellerGets": { "type": "number" },
+        "status": { "type": "string", "enum": ["In progress", "Delivered", "Revision requested", "Completed"] },
+        "deliveryFile": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "rating": { "type": "number" },
+        "assigned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "itemId", "title", "buyerUid", "buyerName", "sellerUid", "seller", "detail", "method", "total", "fee", "sellerGets", "status", "deliveryFile", "rating", "assigned", "createdAt", "updatedAt"]
+    },
+    "BoostRecord": {
+      "title": "BoostRecord",
+      "description": "Paid 7-day gig boost record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gigId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "seller": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "amount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "gigId", "sellerUid", "seller", "title", "amount", "createdAt"]
+    },
+    "WithdrawalRecord": {
+      "title": "WithdrawalRecord",
+      "description": "Seller wallet payout withdrawal request",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["JazzCash", "Easypaisa", "Payoneer", "Bank Transfer", "Wise"] },
+        "accountHandle": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Processing", "Completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sellerUid", "sellerName", "amount", "method", "accountHandle", "status", "createdAt", "updatedAt"]
+    },
+    "JobBatch": {
+      "title": "JobBatch",
+      "description": "Daily automatically synced real remote jobs batch from public APIs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "syncDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "syncedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceSummary": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "totalFetched": { "type": "number" },
+        "jobs": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "syncDate", "syncedByUid", "sourceSummary", "totalFetched", "jobs", "updatedAt"]
+    },
+    "PostedJob": {
+      "title": "PostedJob",
+      "description": "User-submitted real worldwide remote job ($3,000+ USD/month) open to all applicants",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "company": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "type": { "type": "string", "enum": ["full_time", "part_time", "contract", "freelance"] },
+        "salaryMonthlyNum": { "type": "number" },
+        "salary": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "salaryMonthlyUSD": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "easyApply": { "type": "boolean" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "applyLinkOrContact": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "postedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postedByName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "company", "country", "type", "salaryMonthlyNum", "salary", "salaryMonthlyUSD", "easyApply", "category", "description", "applyLinkOrContact", "postedByUid", "postedByName", "createdAt", "updatedAt"]
+    },
+    "SunaiShopOrder": {
+      "title": "SunaiShopOrder",
+      "description": "Verified SUN AI Shop & Service order with 15% Owner margin, payment verification, and courier tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["shop_product", "business_file", "resume", "interview", "course", "vip"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "buyerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "buyerContact": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "buyerCity": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "buyerCountry": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "baseAmount": { "type": "number" },
+        "price": { "type": "number" },
+        "currency": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "profit15Amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash on Delivery", "JazzCash", "Easypaisa", "Bank Transfer", "Paid Reference"] },
+        "transactionId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "paymentVerified": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Paid", "Pending Proof", "In progress", "Completed", "Rejected"] },
+        "trackingStatus": { "type": "string", "enum": ["Order Confirmed", "Packed", "Shipped", "Delivered"] },
+        "courierName": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "trackingNumber": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "kind", "title", "buyerUid", "buyerName", "buyerContact", "buyerCity", "buyerCountry", "baseAmount", "price", "currency", "profit15Amount", "paymentMethod", "transactionId", "paymentVerified", "status", "trackingStatus", "courierName", "trackingNumber", "createdAt", "updatedAt"]
+    },
+    "SunaiProfitEntry": {
+      "title": "SunaiProfitEntry",
+      "description": "Private Owner 15% profit ledger record synced to Firebase Firestore",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceType": { "type": "string", "enum": ["order", "job_application"] },
+        "referenceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "paymentMethod": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "currency": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "baseAmountPKR": { "type": "number" },
+        "grossAmountPKR": { "type": "number" },
+        "profit15PKR": { "type": "number" },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sourceType", "referenceId", "title", "customerName", "paymentMethod", "currency", "baseAmountPKR", "grossAmountPKR", "profit15PKR", "date", "createdAt", "updatedAt"]
+    },
+    "SunaiPaymentConfig": {
+      "title": "SunaiPaymentConfig",
+      "description": "Public Owner payout receiving numbers (JazzCash, Easypaisa, WhatsApp) shown to customers at checkout",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jazzCashNumber": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "jazzCashAccountName": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "easypaisaNumber": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "easypaisaAccountName": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "whatsappNumber": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "jazzCashNumber", "jazzCashAccountName", "easypaisaNumber", "easypaisaAccountName", "whatsappNumber", "updatedAt"]
+    },
+    "SunaiProfitWalletSummary": {
+      "title": "SunaiProfitWalletSummary",
+      "description": "Private Owner 15% Profit Wallet aggregate totals managed by Sania AI in Firestore",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "totalOrdersCount": { "type": "number" },
+        "totalGrossPKR": { "type": "number" },
+        "total15ProfitPKR": { "type": "number" },
+        "todayDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "todayOrdersCount": { "type": "number" },
+        "todayGrossPKR": { "type": "number" },
+        "today15ProfitPKR": { "type": "number" },
+        "lastOrderId": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "lastOrderTitle": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "totalOrdersCount", "totalGrossPKR", "total15ProfitPKR", "todayDate", "todayOrdersCount", "todayGrossPKR", "today15ProfitPKR", "lastOrderId", "lastOrderTitle", "updatedAt"]
+    },
+    "SunaiDailyReportRecord": {
+      "title": "SunaiDailyReportRecord",
+      "description": "Private Owner daily business and 15% profit report compiled by Sania AI",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 8, "maxLength": 20, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "visitorsToday": { "type": "number" },
+        "todayOrdersCount": { "type": "number" },
+        "todayJobsAppliedCount": { "type": "number" },
+        "todayGrossPKR": { "type": "number" },
+        "today15ProfitPKR": { "type": "number" },
+        "allTime15ProfitPKR": { "type": "number" },
+        "summaryText": { "type": "string", "minLength": 1, "maxLength": 2500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "visitorsToday", "todayOrdersCount", "todayJobsAppliedCount", "todayGrossPKR", "today15ProfitPKR", "allTime15ProfitPKR", "summaryText", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/public/profile": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public creator/seller profile"
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII (email, phone, device fingerprint)"
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoItem" },
+      "description": "Marketplace showcase videos"
+    },
+    "/videoLikes/{likeId}": {
+      "schema": { "$ref": "#/entities/VideoLike" },
+      "description": "Per-user video likes"
+    },
+    "/gigs/{gigId}": {
+      "schema": { "$ref": "#/entities/GigItem" },
+      "description": "Service gigs with 3-tier luxury packages"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductItem" },
+      "description": "High-ticket physical luxury products"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderItem" },
+      "description": "Buyer/seller escrow orders"
+    },
+    "/boosts/{boostId}": {
+      "schema": { "$ref": "#/entities/BoostRecord" },
+      "description": "7-day gig boost transactions"
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRecord" },
+      "description": "Seller wallet withdrawal requests"
+    },
+    "/jobBatches/{batchId}": {
+      "schema": { "$ref": "#/entities/JobBatch" },
+      "description": "Daily synced remote jobs batches stored in Firestore"
+    },
+    "/postedJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/PostedJob" },
+      "description": "Community-posted worldwide remote jobs ($3,000+ USD/month)"
+    },
+    "/sunaiOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/SunaiShopOrder" },
+      "description": "SUN AI Shop & Service orders with courier tracking, payment verification, and 15% Owner margin"
+    },
+    "/sunaiProfitVault/{entryId}": {
+      "schema": { "$ref": "#/entities/SunaiProfitEntry" },
+      "description": "Private Owner 15% profit ledger entries"
+    },
+    "/sunaiPublicConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SunaiPaymentConfig" },
+      "description": "Public business receiving payment numbers configured by Owner for customer checkout"
+    },
+    "/sunaiProfitWallet/{walletId}": {
+      "schema": { "$ref": "#/entities/SunaiProfitWalletSummary" },
+      "description": "Private Owner 15% Profit Wallet aggregate summary synced by Sania AI"
+    },
+    "/sunaiDailyReports/{reportDate}": {
+      "schema": { "$ref": "#/entities/SunaiDailyReportRecord" },
+      "description": "Private Owner daily report snapshots compiled by Sania AI"
+    }
+  }
+}
